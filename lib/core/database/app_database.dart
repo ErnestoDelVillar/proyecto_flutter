@@ -1,11 +1,11 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
+import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tables/favorites.dart';
+import 'tables/pokemon_abilities.dart';
+import 'tables/pokemon_details.dart';
+import 'tables/pokemon_evolutions.dart';
+import 'tables/pokemon_moves.dart';
 import 'tables/pokemon_types.dart';
 import 'tables/pokemons.dart';
 import 'tables/sync_metadata.dart';
@@ -13,10 +13,22 @@ import 'tables/types.dart';
 
 part 'app_database.g.dart';
 
-@DriftDatabase(tables: [Pokemons, Types, PokemonTypes, Favorites, SyncMetadata])
+@DriftDatabase(
+  tables: [
+    Pokemons,
+    Types,
+    PokemonTypes,
+    Favorites,
+    SyncMetadata,
+    PokemonDetails,
+    PokemonAbilities,
+    PokemonMoves,
+    PokemonEvolutions,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
-
+  AppDatabase([QueryExecutor? executor])
+      : super(executor ?? driftDatabase(name: 'pokedex_offline_db'));
   @override
   int get schemaVersion => 2;
 
