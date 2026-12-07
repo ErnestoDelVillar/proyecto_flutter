@@ -17,6 +17,7 @@ class PokemonListPage extends ConsumerWidget {
     final catalog = ref.watch(catalogProvider);
     // Mirar este provider lanza la sync en segundo plano la primera vez.
     final sync = ref.watch(catalogSyncProvider);
+    final favoriteIds = ref.watch(favoriteIdsStreamProvider).valueOrNull ?? const <int>{};
     final syncing = sync.isLoading;
     final failure = sync.value;
 
@@ -70,6 +71,16 @@ class PokemonListPage extends ConsumerWidget {
                       return PokemonListTile(
                         key: ValueKey(pokemon.id),
                         pokemon: pokemon,
+                        isFavorite: favoriteIds.contains(pokemon.id),
+                          onToggleFavorite: () =>
+                              ref.read(pokemonRepositoryProvider).toggleFavorite(pokemon.id),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => PokemonDetailPage(pokemonId: pokemon.id),
+                              ),
+                            );
+                          },
                       );
                     },
                   ),

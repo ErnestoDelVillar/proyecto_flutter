@@ -4,7 +4,10 @@ import '../datasources/pokemon_local_datasource.dart';
 import '../datasources/pokemon_remote_datasource.dart';
 import '../../domain/entities/pokemon.dart';
 import '../mappers/pokemon_mapper.dart';
-
+import '../../domain/entities/pokemon_detail.dart';
+import '../datasources/pokemon_detail_local_datasource.dart';
+import '../datasources/pokemon_detail_remote_datasource.dart';
+import '../mappers/pokemon_detail_mapper.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 class PokemonRepositoryImpl implements PokemonRepository {
@@ -12,16 +15,77 @@ class PokemonRepositoryImpl implements PokemonRepository {
     required this.remote,
     required this.local,
     required this.spriteCache,
+    required this.detailLocalDataSource,
+    required this.detailRemoteDataSource,
     this.pageSize = 50,
-  });
+  }) : _remote = remote;
+       _local = local;
+       _spriteCache spriteCache;
+       _detailLocalDataSource = detailLocalDataSource;
+       _detailRemoteDataSource = detailRemoteDataSource;
+       _pageSize = pageSize;
 
   static const catalogSyncKey = 'pokemon_catalog';
 
   final PokemonRemoteDataSource remote;
   final PokemonLocalDataSource local;
   final BaseCacheManager spriteCache;
+  final PokemonDetailLocalDataSource _detailLocalDataSource;
+  final PokemonDetailRemoteDataSource _detailRemoteDataSource;
   final int pageSize;
 
+  final Set<int> _inFlightDetailSyncs = <int>{};
+
+  @override
+  Stream<List<Pokemon>> watchCatalog({String query = ''}) {
+    return _localDataSource.watchCatalog(query: query);
+  }
+
+  @override
+  Future<void> syncNextPage() => _remoteDataSource.syncNextPage(_localDataSource);
+
+  @override
+  Future<void> refreshCatalog() => _remoteDataSource.refreshCatalog(_localDataSource);
+
+  @override
+  Stream<PokemonDetail?> watchPokemonDetail(int pokemonId) {
+    return _detailLocalDataSource.watchPokemonDetail(pokemonId);
+  }
+
+
+@override
+Stream<PokemonDetail?> watchPokemonDetail(int pokemonId) {
+  return _detailLocalDataSource.watchPokemonDetail(pokemonId);
+}
+
+@override
+Future<void> syncPokemonDetail(
+  int pokemonId, {
+  bool skipEvolutionChain = false,
+}) async {
+  if (_inFlightDetailSyncs.contains(pokemonId)) return;
+  _inFlightDetailSyncs.add(pokemonId);
+  try {
+    final raw = await _detailRemoteDataSource.fetchPokemonDetailRaw(
+      pokemonId,
+      includeChain: !skipEvolutionChain,
+    );
+    final bundle = PokemonDetailMapper.fromGraphQl(raw);
+    await _detailLocalDataSource.upsertPokemonDetail(bundle);
+  } catch (_) {
+    // OF-04 / P-05: Degradación segura; conserva los datos locales existentes.
+  } finally {
+    _inFlightDetailSyncs.remove(pokemonId);
+  }
+}
+
+  @override
+  Stream<Set<int>> watchFavoriteIds() => _localDataSource.watchFavoriteIds();
+
+  @override
+  Future<void> toggleFavorite(int pokemonId) =>
+      _localDataSource.toggleFavorite(pokemonId);
+}
   /// Si ya hay una sync en curso, se reutiliza (RNF-RES-03).
   Future<void>? _ongoingSync;
 

@@ -115,6 +115,33 @@ class PokemonLocalDataSource {
     });
   }
 
+/// Observa los IDs marcados como favoritos en tiempo real (RF-FAV-04).
+Stream<Set<int>> watchFavoriteIds() {
+  return _db.select(_db.favorites).watch().map(
+        (rows) => rows.map((row) => row.pokemonId).toSet(),
+      );
+}
+
+Future<void> toggleFavorite(int pokemonId) async {
+  await _db.transaction(() async {
+    final existing = await (_db.select(_db.favorites)
+          ..where((f) => f.pokemonId.equals(pokemonId)))
+        .getSingleOrNull();
+
+    if (existing != null) {
+      await (_db.delete(_db.favorites)
+            ..where((f) => f.pokemonId.equals(pokemonId)))
+          .go();
+    } else {
+      await _db.into(_db.favorites).insertOnConflictUpdate(
+            FavoritesCompanion(
+              pokemonId: Value(pokemonId),
+              createdAt: Value(DateTime.now().toUtc()),
+            ),
+          );
+    }
+  });
+}
   /// URLs de sprite de todo el catálogo guardado, en orden de Pokédex.
   Future<List<String>> getSpriteUrls() {
     return (_db.select(_db.pokemons)

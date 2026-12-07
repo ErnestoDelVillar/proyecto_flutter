@@ -5,6 +5,8 @@ import '../../core/database/app_database.dart';
 import '../../core/network/graphql_client_factory.dart';
 import '../../features/pokemon/data/datasources/pokemon_local_datasource.dart';
 import '../../features/pokemon/data/datasources/pokemon_remote_datasource.dart';
+import '../../features/pokemon/data/datasources/pokemon_detail_local_datasource.dart';
+import '../../features/pokemon/data/datasources/pokemon_detail_remote_datasource.dart';
 import '../../features/pokemon/data/repositories/pokemon_repository_impl.dart';
 import '../../features/pokemon/domain/repositories/pokemon_repository.dart';
 
@@ -17,6 +19,40 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
   return db;
 });
 
+final graphQLClientProvider = Provider<GraphQLClient>((ref) {
+  return GraphQLClientFactory.create();
+});
+
+final pokemonLocalDataSourceProvider = Provider<PokemonLocalDataSource>((ref) {
+  return PokemonLocalDataSource(ref.watch(appDatabaseProvider));
+});
+
+final pokemonRemoteDataSourceProvider = Provider<PokemonRemoteDataSource>((ref) {
+  return PokemonRemoteDataSource(ref.watch(graphQLClientProvider));
+});
+
+final pokemonDetailLocalDataSourceProvider =
+    Provider<PokemonDetailLocalDataSource>((ref) {
+  return PokemonDetailLocalDataSource(ref.watch(appDatabaseProvider));
+});
+
+final pokemonDetailRemoteDataSourceProvider =
+    Provider<PokemonDetailRemoteDataSource>((ref) {
+  return PokemonDetailRemoteDataSource(ref.watch(graphQLClientProvider));
+});
+
+final pokemonRepositoryProvider = Provider<PokemonRepository>((ref) {
+  return PokemonRepositoryImpl(
+    localDataSource: ref.watch(pokemonLocalDataSourceProvider),
+    remoteDataSource: ref.watch(pokemonRemoteDataSourceProvider),
+    detailLocalDataSource: ref.watch(pokemonDetailLocalDataSourceProvider),
+    detailRemoteDataSource: ref.watch(pokemonDetailRemoteDataSourceProvider),
+  );
+});
+
+final favoriteIdsStreamProvider = StreamProvider<Set<int>>((ref) {
+  return ref.watch(pokemonRepositoryProvider).watchFavoriteIds();
+});
 final graphQLClientProvider = Provider<GraphQLClient>(
   (ref) => createGraphQLClient(),
 );

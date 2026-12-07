@@ -8,9 +8,17 @@ import 'type_chip.dart';
 
 /// Una fila del catálogo: sprite, número, nombre y tipos.
 class PokemonListTile extends StatelessWidget {
-  const PokemonListTile({super.key, required this.pokemon});
+  const PokemonListTile({
+      super.key,
+      required this.pokemon,
+      required this.isFavorite,
+      required this.onTap,
+      required this.onToggleFavorite,});
 
   final Pokemon pokemon;
+  final bool isFavorite;
+  final VoidCallback onTap;
+  final VoidCallback onToggleFavorite;
 
   @override
   Widget build(BuildContext context) {
